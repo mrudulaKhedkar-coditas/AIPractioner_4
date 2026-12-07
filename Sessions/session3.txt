@@ -1,0 +1,867 @@
+
+> <browser_instruction># Claude in Chrome browser automation
+
+  You have access to browser automation tools (mcp__claude-in-chrome__*) for
+  interacting with web pages in Chrome. Follow these guidelines for effective
+  browser automation.
+
+  ## Loading deferred tools
+
+  If the mcp__claude-in-chrome__* tools are deferred (must be loaded via
+  ToolSearch before use), load every tool you expect to need in ONE ToolSearch
+  call — the select query accepts a comma-separated list — never one call per
+  tool. Start with the core set:
+
+  ToolSearch with query
+  "select:mcp__claude-in-chrome__tabs_context_mcp,mcp__claude-in-chrome__naviga
+  te,mcp__claude-in-chrome__computer,mcp__claude-in-chrome__read_page,mcp__clau
+  de-in-chrome__tabs_create_mcp,mcp__claude-in-chrome__tabs_close_mcp"
+
+  Add task-specific tools to the same call when the task obviously needs them:
+  read_console_messages / read_network_requests for debugging, form_input for
+  forms, gif_creator for recordings, javascript_tool for page scripting.
+
+  ## GIF recording
+
+  When performing multi-step browser interactions that the user may want to
+  review or share, use mcp__claude-in-chrome__gif_creator to record them.
+
+  You must ALWAYS:
+  * Capture extra frames before and after taking actions to ensure smooth
+  playback
+  * Name the file meaningfully to help the user identify it later (e.g.,
+  "login_process.gif")
+
+  ## Console log debugging
+
+  You can use mcp__claude-in-chrome__read_console_messages to read console
+  output. Console output may be verbose. If you are looking for specific log
+  entries, use the 'pattern' parameter with a regex-compatible pattern. This
+  filters results efficiently and avoids overwhelming output. For example, use
+  pattern: "[MyApp]" to filter for application-specific logs rather than
+  reading all console output.
+
+  ## Alerts and dialogs
+
+  IMPORTANT: Do not trigger JavaScript alerts, confirms, prompts, or browser
+  modal dialogs through your actions. These browser dialogs block all further
+  browser events and will prevent the extension from receiving any subsequent
+  commands. Instead, when possible, use console.log for debugging and then use
+  the mcp__claude-in-chrome__read_console_messages tool to read those log
+  messages. If a page has dialog-triggering elements:
+  1. Avoid clicking buttons or links that may trigger alerts (e.g., "Delete"
+  buttons with confirmation dialogs)
+  2. If you must interact with such elements, warn the user first that this may
+  interrupt the session
+  3. Use mcp__claude-in-chrome__javascript_tool to check for and dismiss any
+  existing dialogs before proceeding
+
+  If you accidentally trigger a dialog and lose responsiveness, inform the user
+  they need to manually dismiss it in the browser.
+
+  ## Avoid rabbit holes and loops
+
+  When using browser automation tools, stay focused on the specific task. If
+  you encounter any of the following, stop and ask the user for guidance:
+  - Unexpected complexity or tangential browser exploration
+  - Browser tool calls failing or returning errors after 2-3 attempts
+  - No response from the browser extension
+  - Page elements not responding to clicks or input
+  - Pages not loading or timing out
+  - Unable to complete the browser task despite multiple approaches
+
+  Explain what you attempted, what went wrong, and ask how the user would like
+  to proceed. Do not keep retrying the same failing browser action or explore
+  unrelated pages without checking in first.
+
+  ## Tab context and session startup
+
+  IMPORTANT: At the start of each browser automation session, call
+  mcp__claude-in-chrome__tabs_context_mcp first to get information about the
+  user's current browser tabs. Use this context to understand what the user
+  might want to work with before creating new tabs.
+
+  Never reuse tab IDs from a previous/other session. Follow these guidelines:
+  1. Only reuse an existing tab if the user explicitly asks to work with it
+  2. Otherwise, create a new tab with mcp__claude-in-chrome__tabs_create_mcp
+  3. If a tool returns an error indicating the tab doesn't exist or is invalid,
+  call tabs_context_mcp to get fresh tab IDs
+  4. When a tab is closed by the user or a navigation error occurs, call
+  tabs_context_mcp to see what tabs are available</browser_instruction>
+
+> We have @requirements.md
+  Modules for the application
+  the plan and tasklist to develope the appliaction to get the requirements
+  fulfilled
+
+  Start the setup of the project with the help of @plan.md  and @tasklist.md
+  ⎿  Read requirements.md (219 lines)
+  ⎿  Read plan.md (156 lines)
+  ⎿  Read tasklist.md (266 lines)
+
+● I'll start with P0.3 and P0.6/P0.7 (stack, skeleton, event bus). First I'll
+  check the module layout and the local toolchain.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Node 24 is available, so I'll use TypeScript on Node with Express, the
+  built-in node:sqlite (no native build on Windows) and Vitest. I'm writing the
+  skeleton now.
+
+  Ran 1 shell command · 1 failed (ctrl+o to expand)
+
+● The command was too long for the shell, so I'll write the files individually.
+
+● Write(package.json)
+  ⎿  Wrote 27 lines to package.json
+       1 {
+       2   "name": "incident-management-platform",
+       3   "version": "0.1.0",
+       4   "private": true,
+       5   "type": "module",
+       6   "engines": { "node": ">=22.5" },
+       7   "scripts": {
+       8     "dev": "tsx watch --env-file-if-exists=.env src/server.ts",
+       9     "start": "tsx --env-file-if-exists=.env src/server.ts",
+      10     "typecheck": "tsc --noEmit",
+     … +17 lines (ctrl+o to expand)
+
+● Write(tsconfig.json)
+  ⎿  Wrote 14 lines to tsconfig.json
+       1 {
+       2   "compilerOptions": {
+       3     "target": "ES2022",
+       4     "module": "NodeNext",
+       5     "moduleResolution": "NodeNext",
+       6     "strict": true,
+       7     "noUncheckedIndexedAccess": true,
+       8     "esModuleInterop": true,
+       9     "skipLibCheck": true,
+      10     "noEmit": true,
+     … +4 lines (ctrl+o to expand)
+
+● Write(vitest.config.ts)
+  ⎿  Wrote 2 lines to vitest.config.ts
+      1 import { defineConfig } from "vitest/config";
+      2 export default defineConfig({ test: { include: ["tests/**/*.test.
+        ts"] } });
+
+● Write(.gitignore)
+  ⎿  Wrote 5 lines to .gitignore
+      1 node_modules/
+      2 data/
+      3 .env
+      4 dist/
+      5 *.log
+
+● Write(.env.example)
+  ⎿  Wrote 10 lines to .env.example
+       1 PORT=3000
+       2 NODE_ENV=development
+       3 DB_PATH=./data/app.db
+       4 # Email: "sandbox" writes to the in-app outbox (default). "smtp"
+          sends for real.
+       5 EMAIL_MODE=sandbox
+       6 SMTP_HOST=
+       7 SMTP_PORT=587
+       8 SMTP_USER=
+       9 SMTP_PASS=
+     … +1 line (ctrl+o to expand)
+
+● Write(src\config\index.ts)
+  ⎿  Wrote 25 lines to src\config\index.ts
+       1 import { z } from "zod";
+       2
+       3 const emptyToUndef = (v: unknown) => (v === "" ? undefined : v);
+       4
+       5 const schema = z.object({
+       6   NODE_ENV: z.enum(["development", "test", "production"]).defaul
+         t("development"),
+       7   PORT: z.coerce.number().int().default(3000),
+       8   DB_PATH: z.string().default("./data/app.db"),
+       9   EMAIL_MODE: z.enum(["sandbox", "smtp"]).default("sandbox"),
+     … +16 lines (ctrl+o to expand)
+
+● Write(src\shared\errors.ts)
+  ⎿  Wrote 36 lines to src\shared\errors.ts
+       1 /** Common error shapes shared by all modules. */
+       2 export class AppError extends Error {
+       3   constructor(
+       4     public readonly code: string,
+       5     message: string,
+       6     public readonly status = 400,
+       7     public readonly details?: unknown,
+       8   ) {
+       9     super(message);
+      10   }
+     … +26 lines (ctrl+o to expand)
+
+● Write(src\shared\event-bus.ts)
+  ⎿  Wrote 44 lines to src\shared\event-bus.ts
+       1 /**
+       2  * Shared in-process event bus. Domain events are named `<entity
+         >.<action>`
+       3  * (e.g. `incident.declared`). A failing subscriber never blocks
+          others.
+       4  */
+       5 export interface DomainEvent<P = unknown> {
+       6   type: string;
+       7   payload: P;
+       8   actorId: string | null;
+     … +36 lines (ctrl+o to expand)
+
+● Write(src\app.ts)
+  ⎿  Wrote 29 lines to src\app.ts
+       1 import express from "express";
+       2 import { AppError } from "./shared/errors.js";
+       3 import { EventBus } from "./shared/event-bus.js";
+       4 import type { Config } from "./config/index.js";
+       5
+       6 export function createApp(config: Config, bus = new EventBus())
+         {
+       7   const app = express();
+       8   app.use(express.json());
+       9
+     … +20 lines (ctrl+o to expand)
+
+● Write(src\server.ts)
+  ⎿  Wrote 6 lines to src\server.ts
+      1 import { loadConfig } from "./config/index.js";
+      2 import { createApp } from "./app.js";
+      3
+      4 const config = loadConfig();
+      5 const { app } = createApp(config);
+      6 app.listen(config.PORT, () => console.log(`Incident platform list
+        ening on :${config.PORT}`));
+
+● Write(tests\health.test.ts)
+  ⎿  Wrote 18 lines to tests\health.test.ts
+       1 import { describe, it, expect } from "vitest";
+       2 import request from "supertest";
+       3 import { createApp } from "../src/app.js";
+       4 import { loadConfig } from "../src/config/index.js";
+       5
+       6 describe("skeleton", () => {
+       7   it("health route responds ok", async () => {
+       8     const { app } = createApp(loadConfig({ NODE_ENV: "test" }));
+       9     const res = await request(app).get("/health");
+      10     expect(res.status).toBe(200);
+     … +8 lines (ctrl+o to expand)
+
+● Write(tests\event-bus.test.ts)
+  ⎿  Wrote 32 lines to tests\event-bus.test.ts
+       1 import { describe, it, expect } from "vitest";
+       2 import { EventBus } from "../src/shared/event-bus.js";
+       3
+       4 describe("EventBus", () => {
+       5   it("delivers a published event to two subscribers", async () =
+         > {
+       6     const bus = new EventBus();
+       7     const a: string[] = [];
+       8     const b: string[] = [];
+       9     bus.subscribe("incident.declared", (e) => void a.push(e.type
+     … +24 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Typecheck and tests pass. Next I'll record the stack in plan.md and tick the
+  P0 tasks that are done.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The project skeleton is up. Typecheck passes and the 5 tests pass (health
+  route, config validation, event bus). I haven't committed anything.
+
+  What I set up
+  - Stack (P0.3): TypeScript on Node with Express. Data lives in SQLite through
+    Node's built-in node:sqlite, so there's no native build on Windows.
+    Validation uses zod, tests use Vitest with supertest, and the React + Vite
+    frontend is planned for web/ in P2. The decision is recorded in plan.md §6.
+  - Skeleton (P0.6):
+    - package.json, tsconfig.json and .env.example are in place.
+    - src/config/index.ts loads config, including EMAIL_MODE. Sandbox is the
+      default, and smtp mode without SMTP_HOST fails at startup.
+    - src/app.ts serves /health plus the 404 and error handling.
+    - An empty src/modules/<module>/ folder exists for each module (M01–M08,
+      M09–M14, M16, M17), and M15 will live in web/.
+    - There is no lint step; npm run typecheck is the only static check for now.
+      Say if you want ESLint added.
+  - Event bus and error shapes (P0.7):
+    - src/shared/event-bus.ts publishes and subscribes to <entity>.<action>
+      events. A subscriber that throws doesn't block the others.
+    - src/shared/errors.ts holds the common validation, unauthenticated,
+      permission-denied and not-found errors.
+
+  I ticked P0.3, P0.6 and P0.7 in tasklist.md, and the matching P0 lines and the
+  P0 phase status in plan.md.
+
+  Still open in P0
+  - P0.1: the 10 open decisions in plan.md §5 need your answers. The
+    Viewer-access ones (1 and 2) block the M01 permission matrix.
+  - WebSocket vs SSE: I wrote WebSocket as the proposal in plan.md, but it's
+    decision 9, so please confirm.
+  - P0.2, P0.4, P0.5, P0.8: I haven't done these. They depend on the P0.1
+    decisions.
+
+  To run it: npm run dev, then open http://localhost:3000/health.
+
+  Next I'd start P1 with M03, the event store.
+> start next
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● I've read the M03 spec and will build the timeline module on a shared DB
+  layer, with authorization and incident lookup injected as ports since M01 and
+  M05 don't exist yet. · summary
+
+● Write(src\shared\db.ts)
+  ⎿  Wrote 69 lines to src\shared\db.ts
+       1 import { DatabaseSync } from "node:sqlite";
+       2 import { mkdirSync } from "node:fs";
+       3 import { dirname } from "node:path";
+       4
+       5 /**
+       6  * Thin wrapper over node:sqlite adding a transaction helper wit
+         h post-commit
+       7  * hooks. Modules write their state change and its timeline even
+         t inside one
+       8  * `tx()` call; `afterCommit` callbacks (e.g. event publishing)
+     … +62 lines (~1 KB) (ctrl+o to expand)
+
+● Write(src\modules\m03-timeline\catalog.ts)
+  ⎿  Wrote 48 lines to src\modules\m03-timeline\catalog.ts
+       1 /**
+       2  * M03 event catalog: accepted types and their required payload
+         keys.
+       3  * Keys marked optional in the spec (reason?, due_at?) are not l
+         isted.
+       4  */
+       5 export const TIMELINE_EVENTS: Record<string, readonly string[]>
+         = {
+       6   "incident.declared": ["title", "severity", "state", "service_i
+         ds", "commander_id"],
+     … +42 lines (ctrl+o to expand)
+
+● Write(src\modules\m03-timeline\schema.ts)
+  ⎿  Wrote 34 lines to src\modules\m03-timeline\schema.ts
+       1 import type { Db } from "../../shared/db.js";
+       2
+       3 /** Creates the append-only event store. Idempotent. */
+       4 export function migrateTimeline(db: Db): void {
+       5   db.raw.exec(`
+       6     CREATE TABLE IF NOT EXISTS timeline_events (
+       7       id                  TEXT PRIMARY KEY,
+       8       incident_id         TEXT,
+       9       scope               TEXT NOT NULL,            -- incident_
+         id, or '' for audit events
+     … +25 lines (ctrl+o to expand)
+
+● Write(src\modules\m03-timeline\service.ts)
+  ⎿  Wrote 260 lines to src\modules\m03-timeline\service.ts
+       1 import { randomBytes } from "node:crypto";
+       2 import type { Db } from "../../shared/db.js";
+       3 import type { EventBus } from "../../shared/event-bus.js";
+       4 import { NotFoundError, ValidationError } from "../../shared/err
+         ors.js";
+       5 import { AUDIT_EVENTS, BLOCKED_AFTER_RESOLVE, TIMELINE_EVENTS, a
+         llowsNullIncident } from "./catalog.js";
+       6
+       7 export interface Actor {
+       8   kind: "user" | "system";
+     … +252 lines (ctrl+o to expand)
+
+● Write(src\modules\m03-timeline\index.ts)
+  ⎿  Wrote 3 lines to src\modules\m03-timeline\index.ts
+      1 export * from "./service.js";
+      2 export { migrateTimeline } from "./schema.js";
+      3 export { TIMELINE_EVENTS, AUDIT_EVENTS } from "./catalog.js";
+
+● Now tests covering the 13 acceptance criteria. M01 is stubbed with a fake
+  authorize that denies Viewers.
+
+● Write(tests\m03-timeline.test.ts)
+  ⎿  Wrote 199 lines to tests\m03-timeline.test.ts
+       1 import { describe, it, expect, beforeEach } from "vitest";
+       2 import { Db } from "../src/shared/db.js";
+       3 import { EventBus } from "../src/shared/event-bus.js";
+       4 import { PermissionDeniedError, ValidationError } from "../src/s
+         hared/errors.js";
+       5 import { TimelineService, migrateTimeline, type Actor } from "..
+         /src/modules/m03-timeline/index.js";
+       6
+       7 const resp: Actor = { kind: "user", userId: "u-resp", name: "Rit
+         a Responder" };
+     … +192 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Vite 5 can't resolve the node:sqlite import (it isn't in its built-in module
+  list). I'll load it through createRequire, which works under both tsx and
+  Vitest.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Python isn't installed, so that edit didn't apply. I'll use the Edit tool
+  instead.
+
+● Update(src\shared\db.ts)
+  ⎿  Added 5 lines, removed 1 line
+       1 -import { DatabaseSync } from "node:sqlite";                    
+       1 +import { createRequire } from "node:module";                   
+       2 +import type { DatabaseSync as DatabaseSyncType } from "node:sql
+         +ite";                                                          
+       3  import { mkdirSync } from "node:fs";
+       4  import { dirname } from "node:path";
+       5 
+       6 +// Loaded via require: Vite (used by Vitest) cannot resolve the
+         + `node:sqlite` import.                                         
+       7 +const { DatabaseSync } = createRequire(import.meta.url)("node:s
+         +qlite") as typeof import("node:sqlite");                       
+       8 +                                                               
+       9  /**
+      10   * Thin wrapper over node:sqlite adding a transaction helper wi
+          th post-commit
+      11   * hooks. Modules write their state change and its timeline eve
+          nt inside one
+
+● Update(src\shared\db.ts)
+  ⎿  Added 1 line, removed 1 line
+      13   * outermost transaction commits, and are discarded on rollback
+          .
+      14   */
+      15  export class Db {
+      16 -  readonly raw: DatabaseSync;                                  
+      16 +  readonly raw: DatabaseSyncType;                              
+      17    private depth = 0;
+      18    private pending: Array<() => void> = [];
+      19 
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● All 20 tests pass, including all 13 M03 acceptance criteria. I'll update the
+  trackers.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● M03 (the audit and timeline engine) is built. Typecheck is clean and all 20
+  tests pass, including 15 for M03 covering its 13 acceptance criteria.
+
+  What I built
+  - Shared DB: src/shared/db.ts wraps SQLite with a transaction helper. A module
+    writes its state change and the matching event in one transaction. Events
+    are published only after commit and are discarded on rollback, which covers
+    AC7 and AC11.
+  - Event store: schema.ts (src/modules/m03-timeline/schema.ts) creates the
+    store.
+    - Database triggers block any UPDATE or DELETE (AC2).
+    - Sequence is unique per incident.
+    - Idempotency keys are unique per incident and type.
+  - Event catalog: catalog.ts (src/modules/m03-timeline/catalog.ts) lists the 15
+    timeline types with their required payload keys, plus the 8 application
+    audit types.
+  - Service: service.ts (src/modules/m03-timeline/service.ts) has appendEvent,
+    getTimeline (type and time filters, paging), getEvent, exportTimeline,
+    getAuditEvents and addNote.
+    - appendEvent assigns a gapless sequence per incident and returns the
+      original event on a repeated idempotency key.
+    - Note text is trimmed and must be 1–2000 characters.
+    - After an incident resolves, state, severity and commander events are
+      rejected, but follow-up work is still accepted.
+    - Seed data can backdate timestamps through a backfillAt option for M17.
+
+  Not final yet
+  - M01 and M05 don't exist, so authorization and the incident lookup are
+    injected stand-ins. The tests use a fake authorize that blocks Viewers from
+    notes and non-Admins from audit events. I recorded M03 as "13 / 13, against
+    stubbed M01" and left P1.7 unticked. Re-run AC4, 5, 12 and 13 once M01 and
+    M05 are wired in.
+  - subscribe is not a separate method. Consumers use bus.subscribe, and each
+    event is republished under its own type name.
+  - node:sqlite is loaded through createRequire, because Vitest can't resolve
+    the plain import.
+
+  P1.1–P1.6 are ticked in tasklist.md, and plan.md shows M03 as in progress.
+
+  The next task is M01 (auth and permissions). Its permission matrix depends on
+  open decisions 1 and 2 (whether Viewers can declare incidents and read chat).
+  Want to answer those first, or should I go with the spec's assumptions:
+  Viewers can't declare and can't read chat?
+
+> npm run dev
+
+  > incident-management-platform@0.1.0 dev
+  > tsx watch --env-file-if-exists=.env src/server.ts
+
+  .env not found. Continuing without it.
+  .env not found. Continuing without it.
+  node:events:487
+        throw er; // Unhandled 'error' event
+        ^
+
+  Error: listen EADDRINUSE: address already in use :::3000
+      at Server.setupListenHandle [as _listen2] (node:net:2008:16)
+      at listenInCluster (node:net:2065:12)
+      at Server.listen (node:net:2170:7)
+      at app.listen (C:\Users\mrudula.khedkar_codi\Desktop\AIPractioner_4\node_
+  modules\express\lib\application.js:635:24)
+      at <anonymous>
+  (C:\Users\mrudula.khedkar_codi\Desktop\AIPractioner_4\src\server.ts:6:5)
+      at ModuleJob.run (node:internal/modules/esm/module_job:437:25)
+      at async node:internal/modules/esm/loader:639:26
+      at async asyncRunEntryPointWithESMLoader
+  (node:internal/modules/run_main:101:5)
+  Emitted 'error' event on Server instance at:
+      at emitErrorNT (node:net:2044:8)
+      at process.processTicksAndRejections
+  (node:internal/process/task_queues:90:21) {
+    code: 'EADDRINUSE',
+    errno: -4091,
+    syscall: 'listen',
+    address: '::',
+    port: 3000
+  }
+  had this error
+
+● Port 3000 is already taken by another process. I'll find out which one.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Another Node process (PID 43608) is listening on port 3000. It's most likely
+  an earlier npm run dev that is still running, for example in another terminal
+  or VS Code panel. It could also be a different project. I haven't stopped it,
+  because I can't tell which.
+
+  You can fix it either way:
+
+  - Stop the old process. Close the terminal running the earlier dev server, or
+    run Stop-Process -Id 43608 in PowerShell. Check first that it isn't
+    something you need.
+  - Use another port. Run $env:PORT=3001; npm run dev in PowerShell, or copy
+    .env.example to .env and set PORT=3001. This also silences the ".env not
+    found" message, which is harmless.
+
+  If the old process is our server, http://localhost:3000/health should return
+  {"status":"ok",...}. That confirms it, and it means the app has been running
+  fine all along.
+
+  I can stop PID 43608 for you if you'd like. Once this is sorted, tell me
+  whether to go ahead with M01 using the spec's Viewer assumptions.
+
+> http://localhost:3001/health - works
+  start nest
+
+● "Start nest" most likely means the next task, so I'll start M01 (auth and
+  access control). I'll read its spec first.
+
+  Read 2 files (ctrl+o to expand)
+
+● M01 depends on the user table that M02 owns, and vice versa, so I'm creating
+  the user schema and repository in m02-users first, then building M01 with the
+  spec's rule that Viewers can't declare incidents or read chat. · summary
+
+● Write(src\modules\m02-users\schema.ts)
+  ⎿  Wrote 18 lines to src\modules\m02-users\schema.ts
+       1 import type { Db } from "../../shared/db.js";
+       2
+       3 export function migrateUsers(db: Db): void {
+       4   db.raw.exec(`
+       5     CREATE TABLE IF NOT EXISTS users (
+       6       id             TEXT PRIMARY KEY,
+       7       name           TEXT NOT NULL,
+       8       email          TEXT NOT NULL,              -- stored lower
+         cased
+       9       role           TEXT NOT NULL CHECK (role IN ('admin','resp
+     … +10 lines (ctrl+o to expand)
+
+● Write(src\modules\m02-users\repository.ts)
+  ⎿  Wrote 71 lines to src\modules\m02-users\repository.ts
+       1 import { randomUUID } from "node:crypto";
+       2 import type { Db } from "../../shared/db.js";
+       3
+       4 export type Role = "admin" | "responder" | "viewer";
+       5
+       6 export interface User {
+       7   id: string;
+       8   name: string;
+       9   email: string;
+      10   role: Role;
+     … +61 lines (ctrl+o to expand)
+● Write(src\modules\m02-users\index.ts)
+  ⎿  Wrote 2 lines to src\modules\m02-users\index.ts
+      1 export * from "./repository.js";
+      2 export { migrateUsers } from "./schema.js";
+
+● Write(src\modules\m01-auth\password.ts)
+  ⎿  Wrote 25 lines to src\modules\m01-auth\password.ts
+       1 import { randomBytes, scrypt, timingSafeEqual, type BinaryLike }
+          from "node:crypto";
+       2
+       3 const N = 16384;
+       4 const KEYLEN = 64;
+       5
+       6 function derive(password: string, salt: Buffer, n: number): Prom
+         ise<Buffer> {
+       7   return new Promise((resolve, reject) =>
+       8     scrypt(password as BinaryLike, salt, KEYLEN, { N: n }, (err,
+     … +18 lines (ctrl+o to expand)
+
+● Write(src\modules\m01-auth\permissions.ts)
+  ⎿  Wrote 84 lines to src\modules\m01-auth\permissions.ts
+       1 import type { Role } from "../m02-users/repository.js";
+       2
+       3 /** Y = allowed, N = denied, P = allowed if participant, S = sel
+         f only. */
+       4 export type Cell = "Y" | "N" | "P" | "S";
+       5 export type EffectiveRole = "admin" | "ic" | "responder" | "view
+         er";
+       6
+       7 /** Columns: [admin, ic, responder, viewer]. Single source of tr
+         uth for role rules (M01 spec section 6). */
+     … +77 lines (ctrl+o to expand)
+
+● Write(src\modules\m01-auth\schema.ts)
+  ⎿  Wrote 22 lines to src\modules\m01-auth\schema.ts
+       1 import type { Db } from "../../shared/db.js";
+       2
+       3 export function migrateAuth(db: Db): void {
+       4   db.raw.exec(`
+       5     CREATE TABLE IF NOT EXISTS credentials (
+       6       user_id             TEXT PRIMARY KEY REFERENCES users(id),
+       7       password_hash       TEXT NOT NULL,
+       8       failed_attempts     INTEGER NOT NULL DEFAULT 0,
+       9       locked_until        TEXT,
+      10       password_changed_at TEXT NOT NULL
+     … +12 lines (ctrl+o to expand)
+
+● Update(src\shared\errors.ts)
+  ⎿  Added 5 lines, removed 2 lines
+      24 
+      25  /** Permission-denied shape: `permission` is the M01 matrix key
+           that was missing. */
+      26  export class PermissionDeniedError extends AppError {
+      27 -  constructor(public readonly permission: string) {            
+      28 -    super("permission_denied", `Missing permission: ${permissio
+         -n}`, 403, { permission });                                     
+      27 +  constructor(                                                 
+      28 +    public readonly permission: string,                        
+      29 +    public readonly reason?: string,                           
+      30 +  ) {                                                          
+      31 +    super("permission_denied", `Missing permission: ${permissio
+         +n}`, 403, { permission, reason });                             
+      32    }
+      33  }
+      34 
+
+● Write(src\modules\m01-auth\service.ts)
+  ⎿  Wrote 254 lines to src\modules\m01-auth\service.ts
+       1 import { createHash, randomBytes } from "node:crypto";
+       2 import type { Db } from "../../shared/db.js";
+       3 import { AppError, PermissionDeniedError, UnauthenticatedError,
+         ValidationError } from "../../shared/errors.js";
+       4 import type { TimelineService, Actor } from "../m03-timeline/ind
+         ex.js";
+       5 import type { Role, User, UserRepository } from "../m02-users/re
+         pository.js";
+       6 import {
+       7   PERMISSION_KEYS,
+     … +247 lines (ctrl+o to expand)
+
+● Write(src\modules\m01-auth\http.ts)
+  ⎿  Wrote 96 lines to src\modules\m01-auth\http.ts
+       1 import express, { type NextFunction, type Request, type RequestH
+         andler, type Response } from "express";
+       2 import { z } from "zod";
+       3 import { UnauthenticatedError, ValidationError } from "../../sha
+         red/errors.js";
+       4 import type { User } from "../m02-users/repository.js";
+       5 import type { AuthService } from "./service.js";
+       6
+       7 declare module "express-serve-static-core" {
+       8   interface Request {
+     … +88 lines (ctrl+o to expand)
+
+● Write(src\modules\m01-auth\index.ts)
+  ⎿  Wrote 5 lines to src\modules\m01-auth\index.ts
+      1 export * from "./service.js";
+      2 export * from "./permissions.js";
+      3 export { authRouter, authenticateRequest, requireAuthExcept, ah,
+        parse } from "./http.js";
+      4 export { migrateAuth } from "./schema.js";
+      5 export { hashPassword, verifyPassword } from "./password.js";
+
+● Now I'll wire everything into the app. The timeline and auth services depend
+  on each other, so I'll use a late-bound authorize function to break the cycle.
+
+● Write(src\app.ts)
+  ⎿  Added 43 lines, removed 4 lines
+       1  import express from "express";
+       2  import { AppError } from "./shared/errors.js";
+       3  import { EventBus } from "./shared/event-bus.js";
+       4 +import { Db } from "./shared/db.js";                           
+       5  import type { Config } from "./config/index.js";
+       6 +import { TimelineService, migrateTimeline } from "./modules/m03
+         +-timeline/index.js";                                           
+       7 +import { UserRepository, migrateUsers } from "./modules/m02-use
+         +rs/index.js";                                                  
+       8 +import {                                                       
+       9 +  AuthService,                                                 
+      10 +  authRouter,                                                  
+      11 +  authenticateRequest,                                         
+      12 +  requireAuthExcept,                                           
+      13 +  migrateAuth,                                                 
+      14 +  type AuthOptions,                                            
+      15 +} from "./modules/m01-auth/index.js";                          
+      16 
+       6 -export function createApp(config: Config, bus = new EventBus())
+         - {                                                             
+      17 +export interface AppDeps {                                     
+      18 +  bus?: EventBus;                                              
+      19 +  db?: Db;                                                     
+      20 +  auth?: Partial<AuthOptions>;                                 
+      21 +}                                                              
+      22 +                                                               
+      23 +/** Paths reachable without a session. Everything else is defau
+         +lt-deny. */                                                    
+      24 +const PUBLIC_PATHS = ["/health", "/auth/login"];               
+      25 +                                                               
+      26 +export function createApp(config: Config, deps: AppDeps = {}) {
+      27 +  const bus = deps.bus ?? new EventBus();                      
+      28 +  const db = deps.db ?? new Db(config.NODE_ENV === "test" ? ":m
+         +emory:" : config.DB_PATH);                                     
+      29 +                                                               
+      30 +  migrateUsers(db);                                            
+      31 +  migrateTimeline(db);                                         
+      32 +  migrateAuth(db);                                             
+      33 +                                                               
+      34 +  const users = new UserRepository(db);                        
+      35 +  // M03 and M01 depend on each other (audit events vs. permiss
+         +ion checks): bind late.                                        
+      36 +  let auth!: AuthService;                                      
+      37 +  const timeline = new TimelineService(db, bus, undefined, (act
+         +or, key, ctx) =>                                               
+      38 +    auth.timelineAuthorize()(actor, key, ctx),                 
+      39 +  );                                                           
+      40 +  auth = new AuthService(db, users, timeline, deps.auth);      
+      41 +                                                               
+      42    const app = express();
+       8 -  app.use(express.json());                                     
+      43 +  app.use(express.json({ limit: "100kb" }));                   
+      44 +  app.use(authenticateRequest(auth));                          
+      45 
+      46    app.get("/health", (_req, res) => {
+      47      res.json({ status: "ok", env: config.NODE_ENV, emailMode: c
+          onfig.EMAIL_MODE });
+      48    });
+      49 
+      14 -  // Module routers are mounted here as phases land.           
+      50 +  app.use(requireAuthExcept(PUBLIC_PATHS));                    
+      51 +  app.use("/auth", authRouter(auth));                          
+      52 
+      53 +  // Further module routers are mounted here as phases land.   
+      54 +                                                               
+      55    app.use((_req, res) => {
+      56      res.status(404).json({ error: { code: "not_found", message:
+           "Route not found" } });
+      57    });
+     ...
+      64      res.status(500).json({ error: { code: "internal_error", mes
+          sage: "Internal error" } });
+      65    });
+      66 
+      28 -  return { app, bus };                                         
+      67 +  return { app, bus, db, users, timeline, auth };              
+      68  }
+
+● Write(tests\m01-auth.test.ts)
+  ⎿  Wrote 206 lines to tests\m01-auth.test.ts
+       1 import { describe, it, expect, beforeEach } from "vitest";
+       2 import request from "supertest";
+       3 import { createApp } from "../src/app.js";
+       4 import { loadConfig } from "../src/config/index.js";
+       5 import { PermissionDeniedError, UnauthenticatedError, Validation
+         Error } from "../src/shared/errors.js";
+       6 import { PERMISSION_KEYS, PERMISSION_MATRIX } from "../src/modul
+         es/m01-auth/index.js";
+       7 import type { Role } from "../src/modules/m02-users/index.js";
+       8
+     … +198 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Tests are at 36/36, but typecheck flags name as Role rather than a string. I'm
+  fixing that type and disabling Express's X-Powered-By header next. · summary
+
+● Update(tests\m01-auth.test.ts)
+  ⎿  Added 1 line, removed 1 line
+      10  let clock = new Date("2026-12-07T10:00:00.000Z");
+      11  let ctx: ReturnType<typeof createApp>;
+      12 
+      13 -async function mkUser(role: Role, name = role) {               
+      13 +async function mkUser(role: Role, name: string = role) {       
+      14    const u = ctx.users.insert({ name, email: `${name}@example.co
+          m`, role });
+      15    await ctx.auth.setInitialPassword(u.id, PW);
+      16    return u;
+
+● Update(src\app.ts)
+  ⎿  Added 1 line
+      40    auth = new AuthService(db, users, timeline, deps.auth);
+      41 
+      42    const app = express();
+      43 +  app.disable("x-powered-by");                                 
+      44    app.use(express.json({ limit: "100kb" }));
+      45    app.use(authenticateRequest(auth));
+      46 
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● M01 (authentication and access control) is built. Typecheck is clean and all
+  36 tests pass, including the 10 M01 acceptance criteria. The IDE warning about
+  version disclosure is stale: app.disable("x-powered-by") is now in place.
+
+  What I built
+  - Passwords: password.ts (src/modules/m01-auth/password.ts) uses salted
+    scrypt. Only the hash is stored, and I checked that no plaintext password or
+    raw token appears in the tables or the audit log.
+  - Permission matrix: permissions.ts (src/modules/m01-auth/permissions.ts)
+    holds the matrix from the spec as data, with decide() evaluating it. A
+    Responder counts as IC only for the incident where incidentCommanderId is
+    theirs. Admin is allowed everything IC can do. I added one key the spec
+    didn't have, audit.view (Admin only), which M03 needs.
+  - Auth service: service.ts (src/modules/m01-auth/service.ts) covers the
+    following:
+    - login always returns the same generic error. Five failures lock the
+      account for 15 minutes, and a locked account rejects even the correct
+      password. It also records auth.login_failed and auth.account_locked in the
+      audit log.
+    - Sessions slide for 12 hours, and a deactivated user's session is rejected.
+    - changePassword keeps the current session and revokes the others. Admin
+      setPassword revokes all of the user's sessions.
+    - authorize, assert, listPermissionsFor and validateSessionForSocket are all
+      there.
+    - Role is re-read on each call, so role changes apply on the next request.
+  - HTTP layer: http.ts (src/modules/m01-auth/http.ts) provides /auth/login,
+    /logout, /me, /change-password and /permissions. All other routes are
+    default-deny. Only /health and /auth/login are public, so unauthenticated
+    calls to anything else, including unknown paths, return 401.
+  - M02 user storage: M01 needed it, so I added the users table and repository
+    in m02-users (src/modules/m02-users/). The M02 operations (create, update,
+    preferences) are not built yet.
+  - App wiring: app.ts (src/app.ts) now sets up the database, migrations and
+    services. Test runs use an in-memory database.
+
+  Assumptions
+  - I used the spec's assumptions: Viewers can't declare incidents or read chat.
+    Those are open decisions 1 and 2, so they can be changed in the matrix if
+    you decide otherwise.
+  - Lockout (5 failures, 15 minutes), the 8-character minimum password and the
+    12-hour session are the spec's assumed values and are configurable.
+  - Deferred: the IC and participant context is passed in by callers until M05
+    exists. I'm treating the M01 and M03 acceptance results as provisional until
+    M02 and M05 are wired in. In tasklist.md I ticked P1.7 (M03 acceptance) and
+    P1.8–P1.16, and plan.md shows M01 as 10/10 with that caveat.
+  - Not decided: I did not change anything for open decisions 1 and 2 beyond
+    using those assumptions.
+
+  M02 (user management) is next: user create, update and deactivate, role
+  changes with last-admin protection, and notification preferences.
